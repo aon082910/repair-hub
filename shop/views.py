@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import F
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -655,6 +655,17 @@ def inspection_portal(request, token):
         access_token=token,
     )
     return render(request, "shop/inspection_portal.html", {"inspection": inspection})
+
+
+def inspection_portal_photo(request, token, item_id):
+    """A photo on the customer's inspection portal. The portal link (token) is the access check."""
+    from core.media import harden
+
+    item = get_object_or_404(InspectionItem, pk=item_id, inspection__access_token=token)
+    if not item.photo:
+        raise Http404
+    response = FileResponse(item.photo.open("rb"))
+    return harden(response, item.photo.name)
 
 
 @staff_required

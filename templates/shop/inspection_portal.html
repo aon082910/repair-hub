@@ -19,7 +19,7 @@
       </td>
     </tr>
     {% if item.photo %}
-    <tr><td colspan="2"><img src="{{ item.photo.url }}" alt="" style="max-width:200px;border-radius:6px;"></td></tr>
+    <tr><td colspan="2"><img src="{% url 'shop:inspection_portal_photo' inspection.access_token item.pk %}" alt="" style="max-width:200px;border-radius:6px;"></td></tr>
     {% endif %}
     {% endfor %}
   </table>

@@ -31,8 +31,20 @@ class Command(BaseCommand):
 
         filename = f"repairhub-backup-{timezone.now():%Y%m%d-%H%M%S-%f}.json"
         path = out_dir / filename
-        with open(path, "w", encoding="utf-8") as f:
-            call_command("dumpdata", *BACKUP_APPS, indent=2, stdout=f)
+        # Write to a temp name and rename, so a failed run never leaves a partial file that counts
+        # toward retention. The file holds password hashes and 2FA secrets: owner-only permissions.
+        tmp_path = out_dir / (filename + ".part")
+        try:
+            with open(tmp_path, "w", encoding="utf-8") as f:
+                call_command("dumpdata", *BACKUP_APPS, indent=2, stdout=f)
+            try:
+                os.chmod(tmp_path, 0o600)
+            except OSError:
+                pass
+            os.replace(tmp_path, path)
+        except Exception:
+            tmp_path.unlink(missing_ok=True)
+            raise
 
         retention = max(options["retention"], 1)
         existing = sorted(out_dir.glob("repairhub-backup-*.json"))

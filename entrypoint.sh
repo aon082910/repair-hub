@@ -14,7 +14,7 @@ if [ "$(id -u)" = "0" ]; then
   export DJANGO_SUPERUSER_USERNAME DJANGO_SUPERUSER_EMAIL DJANGO_SUPERUSER_PASSWORD \
     DJANGO_SECRET_KEY DJANGO_DEBUG DJANGO_ALLOWED_HOSTS DB_PATH MEDIA_ROOT DJANGO_TIME_ZONE TZ \
     EMAIL_HOST EMAIL_PORT EMAIL_HOST_USER EMAIL_HOST_PASSWORD EMAIL_USE_TLS EMAIL_USE_SSL \
-    DEFAULT_FROM_EMAIL BACKUP_INTERVAL_HOURS BACKUP_RETENTION_COUNT BACKUP_DIR
+    DEFAULT_FROM_EMAIL DJANGO_SECURE_COOKIES BACKUP_INTERVAL_HOURS BACKUP_RETENTION_COUNT BACKUP_DIR
   exec gosu "$PUID:$PGID" "$0" "$@"
 fi
 
@@ -23,16 +23,18 @@ python manage.py collectstatic --noinput
 python manage.py seed_dtc_codes
 
 if [ -n "$DJANGO_SUPERUSER_USERNAME" ] && [ -n "$DJANGO_SUPERUSER_PASSWORD" ]; then
-  python manage.py shell -c "
+  # Values are read from the environment inside Python, never pasted into the source.
+  python manage.py shell -c '
+import os
 from django.contrib.auth import get_user_model
 User = get_user_model()
-username = '$DJANGO_SUPERUSER_USERNAME'
+username = os.environ["DJANGO_SUPERUSER_USERNAME"]
 if not User.objects.filter(username=username).exists():
-    User.objects.create_superuser(username, '$DJANGO_SUPERUSER_EMAIL', '$DJANGO_SUPERUSER_PASSWORD')
-    print(f'Created superuser {username}')
+    User.objects.create_superuser(username, os.environ.get("DJANGO_SUPERUSER_EMAIL", ""), os.environ["DJANGO_SUPERUSER_PASSWORD"])
+    print("Created superuser", username)
 else:
-    print(f'Superuser {username} already exists')
-"
+    print("Superuser", username, "already exists")
+'
 fi
 
 python manage.py backup_daemon &

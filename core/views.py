@@ -1,3 +1,4 @@
+import datetime
 import io
 
 import qrcode
@@ -11,6 +12,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from diagnostics.models import DTCCode
 from repairguides.models import RepairGuide
@@ -138,6 +140,11 @@ def two_factor_verify(request):
     user_id = request.session.get("2fa_user_id")
     if not user_id:
         return redirect("login")
+    credential = getattr(get_object_or_404(get_user_model(), pk=user_id), "two_factor", None)
+    if credential and credential.locked_until and credential.locked_until > timezone.now():
+        request.session.pop("2fa_user_id", None)
+        messages.error(request, "Too many wrong codes. This account is locked for 15 minutes.")
+        return redirect("login")
     if request.session.get("2fa_attempts", 0) >= 5:
         request.session.pop("2fa_user_id", None)
         request.session.pop("2fa_attempts", None)
@@ -150,10 +157,21 @@ def two_factor_verify(request):
         if credential and credential.enabled and credential.verify(request.POST.get("code", "").strip()):
             request.session.pop("2fa_user_id", None)
             request.session.pop("2fa_attempts", None)
+            credential.failed_attempts = 0
+            credential.locked_until = None
+            credential.save(update_fields=["failed_attempts", "locked_until"])
             next_url = request.session.pop("2fa_next", None) or reverse("dashboard")
             auth_login(request, user)
+            if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                next_url = reverse("dashboard")
             return redirect(next_url)
         request.session["2fa_attempts"] = request.session.get("2fa_attempts", 0) + 1
+        if credential:
+            credential.failed_attempts += 1
+            if credential.failed_attempts >= 10:
+                credential.locked_until = timezone.now() + datetime.timedelta(minutes=15)
+                credential.failed_attempts = 0
+            credential.save(update_fields=["failed_attempts", "locked_until"])
         error = "Invalid code."
     return render(request, "registration/two_factor_verify.html", {"error": error})
 

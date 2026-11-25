@@ -10,4 +10,5 @@ BACKUP_APPS = [
     "shop",
     "integrations",
     "core.Favorite",
+    "core.TwoFactorCredential",  # without this a restore silently drops everyone's 2FA enrollment
 ]

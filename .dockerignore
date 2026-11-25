@@ -8,3 +8,10 @@ media/
 db.sqlite3
 .venv/
 venv/
+.py311libs/
+graphify-out/
+README.old.md
+.claude/
+.mcp.json
+config/
+*.md

@@ -1,10 +1,18 @@
-from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
-from django.urls import include, path
+from django.contrib.auth.views import redirect_to_login
+from django.urls import include, path, re_path
 
+from core.media import serve_media
 from core.views import TwoFactorLoginView, two_factor_verify
+
+
+def _admin_login(request, extra_context=None):
+    """The admin's own login form skips two-factor. Send everyone through /login/ instead."""
+    return redirect_to_login(request.GET.get("next", "/admin/"), "login")
+
+
+admin.site.login = _admin_login
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -19,5 +27,5 @@ urlpatterns = [
     path("integrations/", include("integrations.urls")),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# Uploaded files need a login; they are served in production too (not only when DEBUG is on).
+urlpatterns += [re_path(r"^media/(?P<path>.*)$", serve_media)]

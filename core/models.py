@@ -30,6 +30,9 @@ class TwoFactorCredential(models.Model):
     secret = models.CharField(max_length=32, default=pyotp.random_base32)
     enabled = models.BooleanField(default=False)
     confirmed_at = models.DateTimeField(null=True, blank=True)
+    # Lockout lives on the account, not the session, so starting a new session does not reset it.
+    failed_attempts = models.PositiveIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

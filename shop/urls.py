@@ -57,6 +57,7 @@ urlpatterns = [
     path("inspections/<int:pk>/", views.inspection_detail, name="inspection_detail"),
     path("inspections/<int:pk>/create-estimate/", views.inspection_create_estimate, name="inspection_create_estimate"),
     path("inspections/portal/<uuid:token>/", views.inspection_portal, name="inspection_portal"),
+    path("inspections/portal/<uuid:token>/photo/<int:item_id>/", views.inspection_portal_photo, name="inspection_portal_photo"),
     path("inspection-items/<int:pk>/update/", views.inspection_item_update, name="inspection_item_update"),
     path("reports/", views.reports_dashboard, name="reports"),
     path("activity-log/", views.activity_log, name="activity_log"),

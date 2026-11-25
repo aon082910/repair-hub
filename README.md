@@ -1,6 +1,6 @@
 # Repair-Hub
 
-A self-hosted repair reference and shop manager. Keep vehicles, repair guides with photos, wiring diagrams, a trouble-code lookup, and customers, work orders and invoices in one place. It runs offline on your own hardware.
+A self-hosted repair reference and shop manager. Keep vehicles, repair guides with photos, wiring diagrams, a trouble-code lookup, and customers, work orders and invoices in one place. Your data stays on your own hardware.
 
 It starts as a blank system you fill in yourself. The only content included is about 140 generic OBD-II trouble codes. It doesn't copy anyone's paid service data, though you can save a link to your own ALLDATA subscription on a vehicle page.
 
@@ -34,7 +34,8 @@ Open `http://<server>:8080/` and log in with that superuser.
 |---|---|---|
 | Port | `8080` → `8000` | Web UI |
 | `/config` | `/mnt/user/appdata/repair-hub` | Database and uploads. Back this folder up and you've backed up everything |
-| `DJANGO_SECRET_KEY` | none | Signs sessions |
+| `DJANGO_SECRET_KEY` | generated | Signs sessions. If unset, a random key is created once and saved as `/config/secret_key` |
+| `DJANGO_SECURE_COOKIES` | `false` | Set `true` when served over HTTPS |
 | `DJANGO_SUPERUSER_*` | `admin` | First admin account |
 | `BACKUP_INTERVAL_HOURS` | `24` | Automatic backups, keeping `BACKUP_RETENTION_COUNT` (14) |
 
