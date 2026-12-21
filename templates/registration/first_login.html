@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}First Login - Repair-Hub{% endblock %}
+{% block content %}
+<div class="card narrow login">
+  <h2>First Login</h2>
+  {% if local %}
+  <p class="muted">Choose the password for <strong>{{ username }}</strong>. The setup code is in the container's log (Unraid: Docker, Repair-Hub, Logs).</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="username" value="{{ username }}" autocomplete="username">
+    <label for="id_code">Setup code</label>
+    <input type="text" name="code" id="id_code" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" required autofocus>
+    <label for="id_password">New password (12 characters or more)</label>
+    <input type="password" name="password" id="id_password" autocomplete="new-password" minlength="12" required>
+    <label for="id_password2">New password again</label>
+    <input type="password" name="password2" id="id_password2" autocomplete="new-password" minlength="12" required>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <button class="btn" type="submit" style="margin-top:1.25rem;width:100%;">Save Password</button>
+  </form>
+  {% else %}
+  <p class="error">The first login works only from your home network. Open Repair-Hub by the server's own address, not through a proxy or tunnel.</p>
+  {% endif %}
+</div>
+{% endblock %}

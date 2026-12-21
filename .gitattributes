@@ -1,0 +1,5 @@
+# Vendored from aon-signin v2.1.0: keep the bytes as released.
+core/aon_signin/** text eol=lf
+# These run inside the Linux container.
+*.sh text eol=lf
+scripts/repair-hub text eol=lf

@@ -1,0 +1,3 @@
+-r requirements.txt
+pytest==9.2.0
+segno==1.6.6

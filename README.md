@@ -21,25 +21,43 @@ Image: [allornothing/repair-hub](https://hub.docker.com/r/allornothing/repair-hu
 ```bash
 docker run -d --name repair-hub -p 8080:8000 \
   -e PUID=99 -e PGID=100 -e TZ=Etc/UTC \
-  -e DJANGO_SECRET_KEY="$(openssl rand -hex 32)" \
-  -e DJANGO_SUPERUSER_USERNAME=admin \
-  -e DJANGO_SUPERUSER_PASSWORD=change-me \
   -v /mnt/user/appdata/repair-hub:/config \
   allornothing/repair-hub:latest
 ```
 
-Open `http://<server>:8080/` and log in with that superuser.
+## First login
+
+There is no default password. Open `http://<server>:8080/` from your home network. The page asks for a setup code, which is in the container's log (Unraid: click the icon, then **Logs**), and lets you choose the password for the first account, `aon0829`. To use another name, set `AUTH_USERNAME` before the first start.
+
+Forgot the password? `docker exec repair-hub repair-hub reset-password` clears it, along with that account's sessions and two-factor setup. A new setup code then appears in the log. Other accounts are not touched.
+
+## Settings
 
 | Setting | Default | What it's for |
 |---|---|---|
 | Port | `8080` → `8000` | Web UI |
-| `/config` | `/mnt/user/appdata/repair-hub` | Database and uploads. Back this folder up and you've backed up everything |
+| `/config` | `/mnt/user/appdata/repair-hub` | Database, uploads and key files. Back this folder up and you've backed up everything |
+| `AUTH_USERNAME` | `aon0829` | Name of the first account. Only used when there are no accounts yet |
+| `TRUSTED_PROXIES` | empty | Addresses of your reverse proxies or tunnels (IPs or ranges, comma separated) that send `X-Forwarded-For`. See below |
+| `CORS_ORIGINS` | empty | Other sites that may send changes, as full addresses such as `https://phone.example.com`. Rarely needed |
 | `DJANGO_SECRET_KEY` | generated | Signs sessions. If unset, a random key is created once and saved as `/config/secret_key` |
-| `DJANGO_SECURE_COOKIES` | `false` | Set `true` when served over HTTPS |
-| `DJANGO_SUPERUSER_*` | `admin` | First admin account |
+| `DJANGO_SECURE_COOKIES` | `false` | Set `true` when served over HTTPS by a proxy that is not in `TRUSTED_PROXIES` |
 | `BACKUP_INTERVAL_HOURS` | `24` | Automatic backups, keeping `BACKUP_RETENTION_COUNT` (14) |
 
 If you see a `Bad Request (400)` page, add the address in your browser to `DJANGO_ALLOWED_HOSTS`.
+
+## Sign-in and security
+
+- **Wrong passwords** are limited: 10 tries in 15 minutes for one name from one address, 50 for one address over all names. Behind a reverse proxy or tunnel, set `TRUSTED_PROXIES`. Without it every visitor seems to come from the proxy, so 50 wrong tries by anyone block sign-in for everyone for up to 15 minutes.
+- **Two-factor** (menu: Two-Factor Auth) works with any authenticator app and gives you 10 backup codes. Someone who lost both can have it turned off by a superuser under **Admin, Two factor credentials**.
+- **Backups:** authenticator secrets are encrypted with `/config/signin.key`. The JSON backups do not include that file, so keep a copy of it. If it is lost, sign in with a backup code and set up two-factor again.
+- New passwords need 12 characters or more.
+
+## Updating from 1.3.0 or older
+
+Back up `/config` first: an older version cannot read the database after the update. Accounts, passwords and two-factor setups are kept. Everyone signs in once more, and accounts with two-factor are asked to make backup codes.
+
+`DJANGO_SUPERUSER_PASSWORD` is no longer used. If your password is still the one in that variable, change it under **Admin, Change password**, then remove the variable. The log reminds you at every start.
 
 ## Help
 

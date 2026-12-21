@@ -6,11 +6,12 @@
   <form method="post">
     {% csrf_token %}
     <label for="id_username">Username</label>
-    <input type="text" name="username" id="id_username" required autofocus>
+    <input type="text" name="username" id="id_username" autocomplete="username" required autofocus>
     <label for="id_password">Password</label>
-    <input type="password" name="password" id="id_password" required>
-    {% if form.errors %}<p class="error">Invalid username or password.</p>{% endif %}
+    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
     <button class="btn" type="submit" style="margin-top:1.25rem;width:100%;">Sign in</button>
   </form>
+  {% if needs_setup %}<p class="muted">The admin account has no password yet. <a href="{% url 'first_login' %}">Set it with the setup code</a>.</p>{% endif %}
 </div>
 {% endblock %}

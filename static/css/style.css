@@ -87,12 +87,12 @@ h3 { margin: 0; }
 .sidebar .brand:hover { text-decoration: none; }
 .nav-section { margin-bottom: 1.1rem; }
 .nav-label { color: #a3a39f; font-size: 0.75rem; font-weight: 600; padding: 0 1.1rem; margin-bottom: 0.2rem; }
-.nav-section a, #theme-toggle {
+.nav-section a, .nav-section button {
   display: block; width: 100%; text-align: left; padding: 0.4rem 1.1rem 0.4rem calc(1.1rem - 3px);
   border: 0; border-left: 3px solid transparent; background: none; color: var(--rail-text);
   font: inherit; font-size: 0.92rem; cursor: pointer;
 }
-.nav-section a:hover, #theme-toggle:hover { background: #3a3a3a; color: #fff; text-decoration: none; }
+.nav-section a:hover, .nav-section button:hover { background: #3a3a3a; color: #fff; text-decoration: none; }
 .nav-section a[aria-current] { background: #3a3a3a; color: #fff; border-left-color: var(--brand); font-weight: 600; }
 .nav-bottom { margin-top: auto; margin-bottom: 0; border-top: 1px solid #4a4a4a; padding-top: 0.6rem; }
 
@@ -235,7 +235,7 @@ a.badge { border: 1px solid var(--control); }
   .sidebar .brand { margin: 0; font-size: 1.1rem; white-space: nowrap; }
   .nav-section { margin: 0; display: flex; }
   .nav-label { display: none; }
-  .nav-section a, #theme-toggle { width: auto; white-space: nowrap; padding: 0.75rem 0.7rem; border-left: 0; border-bottom: 3px solid transparent; }
+  .nav-section a, .nav-section button { width: auto; white-space: nowrap; padding: 0.75rem 0.7rem; border-left: 0; border-bottom: 3px solid transparent; }
   .nav-section a[aria-current] { border-bottom-color: var(--brand); }
   .nav-bottom { border-top: 0; padding-top: 0; }
   .topbar { padding: 0.55rem 1rem; }

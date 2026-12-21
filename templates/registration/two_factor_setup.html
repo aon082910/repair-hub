@@ -3,13 +3,26 @@
 {% block content %}
 <h2>Two-Factor Authentication</h2>
 
-{% if credential.enabled %}
+{% if new_codes %}
+<div class="card narrow">
+  <h3>Your backup codes</h3>
+  <p>Save these now. They are shown only this once. Each one signs you in one time if you lose your phone.</p>
+  <pre>{% for code in new_codes %}{{ code }}
+{% endfor %}</pre>
+  <a class="btn" href="{% url 'dashboard' %}">I Saved Them</a>
+</div>
+{% elif credential.enabled %}
 <div class="card narrow">
   <p>Two-factor authentication is <strong>enabled</strong> on your account
   {% if credential.confirmed_at %}since {{ credential.confirmed_at|date:"M j, Y" }}{% endif %}.</p>
+  <p>Backup codes left: {{ credential.backup_codes_left }}. <a href="{% url 'two_factor_backup_codes' %}">Make a new set</a></p>
   <form method="post" action="{% url 'two_factor_disable' %}" onsubmit="return confirm('Disable two-factor authentication?');">
     {% csrf_token %}
-    <button class="btn secondary" type="submit">Disable</button>
+    <label for="id_password">Password</label>
+    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+    <label for="id_code">Code or backup code</label>
+    <input type="text" name="code" id="id_code" autocomplete="one-time-code" required>
+    <button class="btn secondary" type="submit" style="margin-top:1rem;">Disable</button>
   </form>
 </div>
 {% else %}
@@ -20,7 +33,7 @@
   <form method="post">
     {% csrf_token %}
     <label for="id_code">Code</label>
-    <input type="text" name="code" id="id_code" inputmode="numeric" pattern="[0-9]*" required autofocus>
+    <input type="text" name="code" id="id_code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" required autofocus>
     <button class="btn" type="submit" style="margin-top:1rem;width:100%;">Enable</button>
   </form>
 </div>

@@ -83,7 +83,7 @@
 
       <div class="nav-section nav-bottom">
         <button type="button" id="theme-toggle">Light / dark</button>
-        <a href="{% url 'logout' %}">Logout ({{ user.username }})</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Logout ({{ user.username }})</button></form>
       </div>
     </aside>
     <div class="main-wrap">

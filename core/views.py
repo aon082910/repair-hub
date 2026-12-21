@@ -1,5 +1,5 @@
-import datetime
 import io
+from urllib.parse import urlencode
 
 import qrcode
 from django.contrib import messages
@@ -13,15 +13,28 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 
 from diagnostics.models import DTCCode
 from repairguides.models import RepairGuide
 from shop.models import Appointment, Customer, Estimate, InventoryPart, WorkOrder
 from vehicles.models import MaintenanceReminder, Vehicle
 
+from . import signin
+from .aon_signin import (
+    SECOND_STEP_TTL,
+    PendingFullError,
+    StepBusyError,
+    StepEndedError,
+    new_totp_secret,
+    session_cookie,
+)
 from .backup import BACKUP_APPS
 from .decorators import staff_required
 from .models import Favorite, TwoFactorCredential
+
+STEP_COOKIE = "repairhub_step"  # the pending second step (S-2FA-5)
 
 
 @login_required
@@ -118,78 +131,170 @@ def download_backup(request):
     return response
 
 
+def _step_cookie(request, response, token, max_age):
+    response.set_cookie(**session_cookie(STEP_COOKIE, token, request.is_secure(), max_age))
+    return response
+
+
 class TwoFactorLoginView(LoginView):
-    """Same as Django's LoginView, except a user with 2FA enabled gets sent
-    to a code-verification step instead of being logged in immediately."""
+    """Django's LoginView with the attempt limit of the AoN Sign-In Spec (S-RATE-1, S-RATE-4). A user with 2FA
+    enabled gets sent to a code-verification step instead of being logged in immediately."""
 
     template_name = "registration/login.html"
+
+    def get(self, request, *args, **kwargs):
+        # A new install has nobody who could sign in yet. After a password reset the others still can.
+        if signin.ensure_setup() and not get_user_model().objects.exclude(password="").exists():
+            return redirect("first_login")
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        signin.ensure_setup()
+        self.typed_name = request.POST.get("username", "")
+        self.limit_key = signin.login_key(request, self.typed_name)
+        if signin.LIMITER.blocked(self.limit_key):
+            self._log_failure("too many failures")
+            form = self.get_form_class()(request)  # empty, so the password is not checked
+            return self.render_to_response(self.get_context_data(form=form, error=signin.TOO_MANY), status=429)
+        return super().post(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(needs_setup=signin.needs_setup(), **kwargs)
+
+    def _log_failure(self, reason):
+        signin.log.warning("Sign-in failed: user=%r client=%s reason=%s",
+                           self.typed_name[:150], signin.client_ip(self.request), reason)
+
+    def form_invalid(self, form):
+        signin.LIMITER.fail(self.limit_key)
+        self._log_failure("wrong username or password")
+        return self.render_to_response(self.get_context_data(form=form, error="Invalid username or password."))
 
     def form_valid(self, form):
         user = form.get_user()
         credential = getattr(user, "two_factor", None)
-        if credential and credential.enabled:
-            self.request.session["2fa_user_id"] = user.pk
-            self.request.session["2fa_next"] = self.get_success_url()
-            return redirect("two_factor_verify")
-        return super().form_valid(form)
+        if not (credential and credential.enabled):
+            signin.LIMITER.success(self.limit_key)
+            signin.log.info("Sign-in: user=%r client=%s", user.username, signin.client_ip(self.request))
+            return super().form_valid(form)
+
+        # The right password counts as one try until the right code comes (S-2FA-5). Without that, someone who
+        # knows the password could start over after every few codes and guess forever.
+        signin.LIMITER.fail(self.limit_key)
+        if not credential.is_locked:
+            credential.count_failure()
+        try:
+            token = signin.STEPS.begin(signin.step_owner(user))
+        except PendingFullError:
+            return self.render_to_response(self.get_context_data(form=form, error=signin.TOO_MANY), status=429)
+        url = reverse("two_factor_verify")
+        if self.get_redirect_url():
+            url += "?" + urlencode({"next": self.get_redirect_url()})
+        return _step_cookie(self.request, redirect(url), token, SECOND_STEP_TTL)
 
 
+@never_cache
+@sensitive_post_parameters("code", "password", "password2")
+def first_login(request):
+    """Choose the password of the first account with the setup code from the log (section 2 of the spec)."""
+    if not signin.ensure_setup():
+        return redirect("login")
+    status, error = 200, None
+    local = signin.is_local(request)
+    if not local:
+        status = 403
+    elif request.method == "POST":
+        status, error = signin.claim(
+            request, request.POST.get("code", ""), request.POST.get("password", ""), request.POST.get("password2", "")
+        )
+        if error is None:
+            messages.success(request, "Your password is saved. Sign in with it now.")
+            return redirect("login")
+    account = signin.first_account()
+    context = {"local": local, "error": error, "username": account.username if account else ""}
+    return render(request, "registration/first_login.html", context, status=status)
+
+
+@never_cache
+@sensitive_post_parameters("code")
 def two_factor_verify(request):
     """Second login step for accounts with 2FA enabled. Deliberately not
     @login_required -- the user isn't logged in yet at this point."""
-    user_id = request.session.get("2fa_user_id")
-    if not user_id:
-        return redirect("login")
-    credential = getattr(get_object_or_404(get_user_model(), pk=user_id), "two_factor", None)
-    if credential and credential.locked_until and credential.locked_until > timezone.now():
-        request.session.pop("2fa_user_id", None)
-        messages.error(request, "Too many wrong codes. This account is locked for 15 minutes.")
-        return redirect("login")
-    if request.session.get("2fa_attempts", 0) >= 5:
-        request.session.pop("2fa_user_id", None)
-        request.session.pop("2fa_attempts", None)
-        messages.error(request, "Too many attempts. Please log in again.")
-        return redirect("login")
-    user = get_object_or_404(get_user_model(), pk=user_id)
-    error = None
+    token = request.COOKIES.get(STEP_COOKIE, "")
+
+    def back_to_login(message=None):
+        signin.STEPS.end(token)
+        if message:
+            messages.error(request, message)
+        return _step_cookie(request, redirect("login"), "", 0)
+
+    user = signin.step_user(token)
+    credential = getattr(user, "two_factor", None)
+    if not (credential and credential.enabled):
+        return back_to_login()
+    client = signin.client_ip(request)
+    key = signin.login_key(request, user.username)
+    if credential.is_locked:
+        return back_to_login("Too many wrong codes. This account is locked for 15 minutes.")
+    if signin.LIMITER.blocked(key):
+        return back_to_login(signin.TOO_MANY)
+    status, error = 200, None
     if request.method == "POST":
-        credential = getattr(user, "two_factor", None)
-        if credential and credential.enabled and credential.verify(request.POST.get("code", "").strip()):
-            request.session.pop("2fa_user_id", None)
-            request.session.pop("2fa_attempts", None)
-            credential.failed_attempts = 0
-            credential.locked_until = None
-            credential.save(update_fields=["failed_attempts", "locked_until"])
-            next_url = request.session.pop("2fa_next", None) or reverse("dashboard")
-            auth_login(request, user)
-            if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
-                next_url = reverse("dashboard")
-            return redirect(next_url)
-        request.session["2fa_attempts"] = request.session.get("2fa_attempts", 0) + 1
-        if credential:
-            credential.failed_attempts += 1
-            if credential.failed_attempts >= 10:
-                credential.locked_until = timezone.now() + datetime.timedelta(minutes=15)
-                credential.failed_attempts = 0
-            credential.save(update_fields=["failed_attempts", "locked_until"])
-        error = "Invalid code."
-    return render(request, "registration/two_factor_verify.html", {"error": error})
+        used = None
+
+        def check(_owner):
+            nonlocal used
+            used = credential.use_code(request.POST.get("code", ""))
+            return used is not None
+
+        try:
+            _, ok = signin.STEPS.check(token, check)
+        except StepEndedError:
+            return back_to_login()
+        except StepBusyError:
+            status, error = 409, "Another code is being checked. Try again."
+        else:
+            if ok:
+                signin.LIMITER.success(key)
+                credential.clear_failures()
+                signin.log.info("Sign-in: user=%r client=%s second step=%s", user.username, client, used)
+                auth_login(request, user)
+                next_url = request.GET.get("next", "")
+                if not url_has_allowed_host_and_scheme(
+                    next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+                ):
+                    next_url = reverse("dashboard")
+                if not credential.backup_codes_left:  # turned on before there were backup codes, or all are used
+                    next_url = reverse("two_factor_backup_codes")
+                return _step_cookie(request, redirect(next_url), "", 0)
+            signin.LIMITER.fail(key)
+            credential.count_failure()
+            signin.log.warning("Second step failed: user=%r client=%s reason=wrong code", user.username, client)
+            error = "Invalid code."
+    return render(request, "registration/two_factor_verify.html", {"error": error}, status=status)
 
 
+def _show_two_factor(request, credential, **context):
+    return render(request, "registration/two_factor_setup.html", {"credential": credential, **context})
+
+
+@never_cache
 @staff_required
 def two_factor_setup(request):
     credential, _ = TwoFactorCredential.objects.get_or_create(user=request.user)
+    if not credential.enabled and credential.secret.startswith(signin.SEALED_PREFIX):
+        credential.secret = new_totp_secret()  # the key file was replaced: this half-done setup cannot be finished
+        credential.save(update_fields=["secret"])
     if request.method == "POST" and not credential.enabled:
-        if credential.verify(request.POST.get("code", "").strip()):
-            credential.enabled = True
-            credential.confirmed_at = timezone.now()
-            credential.save(update_fields=["enabled", "confirmed_at"])
-            messages.success(request, "Two-factor authentication is now enabled on your account.")
-            return redirect("two_factor_setup")
+        codes = credential.enable(request.POST.get("code", ""))
+        if codes:
+            signin.log.info("Second step turned on: user=%r client=%s", request.user.username, signin.client_ip(request))
+            return _show_two_factor(request, credential, new_codes=codes)
         messages.error(request, "That code didn't match. Scan the QR code again and try the current one.")
-    return render(request, "registration/two_factor_setup.html", {"credential": credential})
+    return _show_two_factor(request, credential)
 
 
+@never_cache
 @staff_required
 def two_factor_qr_code(request):
     credential = get_object_or_404(TwoFactorCredential, user=request.user, enabled=False)
@@ -199,9 +304,34 @@ def two_factor_qr_code(request):
     return HttpResponse(buf.getvalue(), content_type="image/png")
 
 
+@never_cache
+@sensitive_post_parameters("code", "password")
+@staff_required
+def two_factor_backup_codes(request):
+    """Make a new set of backup codes. Asks for the password and a code from the app, not a backup code."""
+    credential = get_object_or_404(TwoFactorCredential, user=request.user, enabled=True)
+    error = None
+    if request.method == "POST":
+        error = signin.confirm_owner(request, request.POST.get("code", ""), allow_backup=False)
+        if error is None:
+            codes = credential.renew_backup_codes()
+            signin.log.info("New backup codes: user=%r client=%s", request.user.username, signin.client_ip(request))
+            return _show_two_factor(request, credential, new_codes=codes)
+    return render(request, "registration/two_factor_backup_codes.html", {"credential": credential, "error": error})
+
+
+@sensitive_post_parameters("code", "password")
 @staff_required
 def two_factor_disable(request):
-    if request.method == "POST":
-        TwoFactorCredential.objects.filter(user=request.user).delete()
+    credential = TwoFactorCredential.objects.filter(user=request.user).first()
+    if request.method == "POST" and credential:
+        if credential.enabled:
+            error = signin.confirm_owner(request, request.POST.get("code", ""), allow_backup=True)
+            if error:
+                messages.error(request, error)
+                return redirect("two_factor_setup")
+            signin.log.info("Second step turned off: user=%r client=%s",
+                            request.user.username, signin.client_ip(request))
+        credential.delete()
         messages.success(request, "Two-factor authentication disabled.")
     return redirect("two_factor_setup")
