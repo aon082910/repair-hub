@@ -19,7 +19,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-RUN chmod +x /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh /app/scripts/repair-hub \
+    && ln -s /app/scripts/repair-hub /usr/local/bin/repair-hub
 
 RUN mkdir -p /config/media /app/staticfiles
 

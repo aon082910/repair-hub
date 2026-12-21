@@ -1,6 +1,7 @@
 import importlib
 import json
 import os
+import time
 from pathlib import Path
 from unittest import mock
 
@@ -232,7 +233,8 @@ class TwoFactorAuthTests(TestCase):
         resp = self.client.get(reverse("dashboard"))
         self.assertNotEqual(resp.status_code, 200)  # not logged in yet
 
-        code = pyotp.TOTP(credential.secret).now()
+        # The code that enabled 2FA is used up (S-2FA-1), so sign in with the next one.
+        code = pyotp.TOTP(credential.secret).at(time.time() + 30)
         resp = self.client.post(reverse("two_factor_verify"), {"code": code})
         self.assertRedirects(resp, reverse("dashboard"))
         resp = self.client.get(reverse("dashboard"))

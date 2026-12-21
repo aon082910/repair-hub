@@ -39,7 +39,13 @@ CSRF_TRUSTED_ORIGINS = [
     f"http://{h}" for h in ALLOWED_HOSTS if h not in ("localhost", "127.0.0.1", "*")
 ] + [
     f"https://{h}" for h in ALLOWED_HOSTS if h not in ("localhost", "127.0.0.1", "*")
+] + [
+    # Other sites that may send writes: full origins, for example https://phone.example.com
+    o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip().startswith(("http://", "https://"))
 ]
+
+# Addresses of reverse proxies whose X-Forwarded-* headers count (IPs or CIDRs, comma separated). Empty: none.
+TRUSTED_PROXIES = os.environ.get("TRUSTED_PROXIES", "")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -59,6 +65,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.middleware.SignInMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -96,12 +103,17 @@ DATABASES = {
     }
 }
 
-AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+AUTH_PASSWORD_VALIDATORS = [{"NAME": "core.passwords.SignInPasswordValidator"}]
+
+# The first one makes new hashes. The second reads the hashes of 1.3.0 and older; Django replaces such a hash
+# with a new one at that account's next sign-in.
+PASSWORD_HASHERS = [
+    "core.passwords.AonArgon2Hasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
+
+# Encrypts the authenticator secrets in the database. Made at the first start; back it up with the database.
+SIGNIN_KEY_FILE = Path(DATABASES["default"]["NAME"]).parent / "signin.key"
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = os.environ.get("DJANGO_TIME_ZONE", "UTC")
@@ -118,11 +130,14 @@ MEDIA_ROOT = os.environ.get("MEDIA_ROOT", str(BASE_DIR / "config" / "media"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Set DJANGO_SECURE_COOKIES=true when the app is served over HTTPS (reverse proxy).
+# With the proxy in TRUSTED_PROXIES, HTTPS is noticed by itself (core/middleware.py).
+# DJANGO_SECURE_COOKIES=true is the older switch: always HTTPS, whichever proxy says so.
 if os.environ.get("DJANGO_SECURE_COOKIES", "false").lower() == "true":
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SESSION_ENGINE = "core.sessions"
+SESSION_COOKIE_AGE = 14 * 24 * 3600  # counted from the sign-in, not from the last visit (S-SESS-4: at most 30 days)
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_HTTPONLY = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -149,3 +164,12 @@ if os.environ.get("EMAIL_HOST"):
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "repair-hub@localhost")
+
+# Sign-ins, refused tries and the first-login setup code go to the container's log.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"line": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"}},
+    "handlers": {"log": {"class": "logging.StreamHandler", "formatter": "line"}},
+    "loggers": {"repairhub.signin": {"handlers": ["log"], "level": "INFO", "propagate": False}},
+}

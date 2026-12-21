@@ -8,3 +8,6 @@ python-dotenv==1.0.1
 qrcode==7.4.2
 xhtml2pdf==0.2.17
 pyotp==2.9.0
+argon2-cffi==25.1.0
+bcrypt==5.1.0
+cryptography==51.0.1

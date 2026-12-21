@@ -1,0 +1,6 @@
+#!/bin/sh
+# Installed as /usr/local/bin/repair-hub in the image: docker exec <container> repair-hub reset-password
+case "$1" in
+  reset-password) cd /app && exec python manage.py reset_password ;;
+  *) echo "Usage: repair-hub reset-password" >&2; exit 2 ;;
+esac
