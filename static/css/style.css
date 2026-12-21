@@ -7,11 +7,11 @@
   --control: #868682;
   --text: #2b2b2b;
   --text-dim: #5c5d5f;
-  --accent: #b8380f;          /* links, current tab */
-  --accent-hover: #8f2a0a;
-  --cta: #c43c10;             /* main buttons, white text */
-  --cta-hover: #a5310b;
-  --brand: #f0572a;           /* bars and marks only, never small text */
+  --accent: #1d5cab;          /* links, current tab */
+  --accent-hover: #154682;
+  --cta: #1f62b8;             /* main buttons, white text */
+  --cta-hover: #184f95;
+  --brand: #3d8bfd;           /* bars and marks only, never small text */
   --rail: #2b2b2b;
   --rail-text: #d9d9d6;
   --success: #1b7a3d;
@@ -35,8 +35,8 @@
   --control: #8c8c8c;
   --text: #ededeb;
   --text-dim: #b0b0ac;
-  --accent: #ff9470;
-  --accent-hover: #ffb39a;
+  --accent: #8fbcff;
+  --accent-hover: #b5d2ff;
   --rail: #121212;
   --success: #6fd394;
   --success-soft: #1d3a27;
