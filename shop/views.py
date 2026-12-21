@@ -169,12 +169,35 @@ def technician_dashboard(request):
 
 @staff_required
 def workorder_list(request):
-    work_orders = WorkOrder.objects.select_related("customer", "vehicle").exclude(status="closed")[:300]
-    columns = []
-    for value, label in WorkOrder.STATUS_CHOICES:
-        if value == "closed":
-            continue
-        columns.append({"value": value, "label": label, "orders": [w for w in work_orders if w.status == value]})
+    # Three stages, left to right: estimates that are still open, work in the shop, finished work.
+    estimates = (
+        Estimate.objects.select_related("customer", "vehicle")
+        .prefetch_related("labor_lines", "part_lines")
+        .exclude(status="converted")[:300]
+    )
+    work_orders = (
+        WorkOrder.objects.select_related("customer", "vehicle", "assigned_technician")
+        .prefetch_related("labor_lines", "part_lines")
+        .exclude(status="closed")[:300]
+    )
+    done = ("completed", "invoiced")
+
+    def cards(stage, jobs, prefix, field):
+        return [
+            {"stage": stage, "job": job, "number": f"{prefix}#{job.pk}", "text": getattr(job, field)} for job in jobs
+        ]
+
+    columns = [
+        {"label": "Estimates", "cards": cards("estimates", estimates, "Est", "notes")},
+        {
+            "label": "Work in Progress",
+            "cards": cards("work", [w for w in work_orders if w.status not in done], "WO", "complaint"),
+        },
+        {
+            "label": "Completed",
+            "cards": cards("done", [w for w in work_orders if w.status in done], "WO", "complaint"),
+        },
+    ]
     return render(request, "shop/workorder_list.html", {"columns": columns})
 
 

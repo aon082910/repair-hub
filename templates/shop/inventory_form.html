@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Add Part - Repair-Hub{% endblock %}
 {% block content %}
-<div class="card" style="max-width:480px;">
-  <h2 style="margin-top:0;">Add Inventory Part</h2>
+<div class="card narrow">
+  <h2>Add Inventory Part</h2>
   <form method="post">
     {% csrf_token %}
     <label>Part Number</label>

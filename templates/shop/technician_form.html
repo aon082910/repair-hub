@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Add Technician - Repair-Hub{% endblock %}
 {% block content %}
-<div class="card" style="max-width:480px;">
-  <h2 style="margin-top:0;">Add Technician</h2>
+<div class="card narrow">
+  <h2>Add Technician</h2>
   <p class="muted">This creates a login that can view repair reference content and their own assigned work orders — nothing else.</p>
   <form method="post">
     {% csrf_token %}

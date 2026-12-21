@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Shop Settings - Repair-Hub{% endblock %}
 {% block content %}
-<h2 style="margin-top:0;">Shop Settings</h2>
-<div class="card" style="max-width:420px;">
+<h2>Shop Settings</h2>
+<div class="card narrow">
   <form method="post">
     {% csrf_token %}
     <label>Business Name</label>
@@ -17,7 +17,7 @@
 <div class="section-title">Reports &amp; Export</div>
 <div class="card">
   <p class="muted">Export all invoices as CSV for your accounting software.</p>
-  <form method="get" action="{% url 'shop:export_invoices_csv' %}" style="display:flex;gap:0.5rem;align-items:end;flex-wrap:wrap;">
+  <form method="get" action="{% url 'shop:export_invoices_csv' %}" class="line-form">
     <div><label>From</label><input type="date" name="start"></div>
     <div><label>To</label><input type="date" name="end"></div>
     <button class="btn secondary" type="submit">Download CSV</button>

@@ -2,7 +2,7 @@
 {% block title %}Reports - Repair-Hub{% endblock %}
 {% block content %}
 <div class="search-bar">
-  <h2 style="margin:0;flex:1;">Reports</h2>
+  <h2>Reports</h2>
   <form method="get" style="display:flex;gap:0.5rem;">
     <select name="days" onchange="this.form.submit()">
       <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 days</option>
@@ -24,12 +24,12 @@
 <div class="section-title">Revenue by Month</div>
 <div class="card">
   <table>
-    <tr><th>Month</th><th>Revenue</th><th></th></tr>
+    <tr><th>Month</th><th class="num">Revenue</th><th></th></tr>
     {% for m in revenue_by_month %}
     <tr>
       <td>{{ m.label }}</td>
-      <td>${{ m.total|floatformat:0 }}</td>
-      <td style="width:50%;"><div style="background:var(--accent);height:0.8rem;border-radius:3px;width:{{ m.bar_percent }}%;"></div></td>
+      <td class="num">${{ m.total|floatformat:0 }}</td>
+      <td style="width:50%;"><div class="bar" style="width:{{ m.bar_percent }}%;"></div></td>
     </tr>
     {% endfor %}
   </table>

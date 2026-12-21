@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}New Estimate - Repair-Hub{% endblock %}
 {% block content %}
-<div class="card" style="max-width:520px;">
-  <h2 style="margin-top:0;">New Estimate for {{ customer.name }}</h2>
+<div class="card narrow">
+  <h2>New Estimate for {{ customer.name }}</h2>
   {% if customer.vehicles.all %}
   <form method="post">
     {% csrf_token %}

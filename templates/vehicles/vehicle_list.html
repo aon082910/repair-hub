@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Vehicles - Repair-Hub{% endblock %}
 {% block content %}
+<h2>Vehicles</h2>
 <div class="card">
-  <div class="nav-label" style="margin-bottom:0.6rem;">Quick vehicle lookup</div>
+  <div class="card-label">Quick vehicle lookup</div>
   <div class="quick-selector">
     <select id="qs-make"><option value="">Any make</option></select>
     <select id="qs-model" disabled><option value="">Any model</option></select>
@@ -11,7 +12,7 @@
 </div>
 
 <div class="search-bar">
-  <form method="get" style="display:flex;gap:0.5rem;flex:1;">
+  <form method="get" class="search-form">
     <input type="search" name="q" value="{{ query }}" placeholder="Search by VIN, make, or model...">
     <button class="btn secondary" type="submit">Search</button>
   </form>

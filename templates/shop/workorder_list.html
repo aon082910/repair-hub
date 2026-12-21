@@ -1,22 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Work Orders - Repair-Hub{% endblock %}
+{% block title %}Job Board - Repair-Hub{% endblock %}
 {% block content %}
-<h2 style="margin-top:0;">Work Orders</h2>
-<p class="muted">Closed orders are hidden from the board — find them from a customer's page.</p>
-<div class="board">
+<div class="page-head">
+  <h2>Job Board</h2>
+  <a class="btn" href="{% url 'shop:customer_list' %}">+ New work order</a>
+</div>
+<p class="muted">New work orders and estimates start from a customer's page. Closed orders are not on the board; find them there too.</p>
+<div class="board stages">
   {% for col in columns %}
-  <div class="board-col">
-    <h4>{{ col.label }} <span>{{ col.orders|length }}</span></h4>
-    {% for wo in col.orders %}
-    <a class="board-card" href="{{ wo.get_absolute_url }}">
-      <div class="wo-num">WO#{{ wo.pk }}</div>
-      <div class="wo-veh">{{ wo.vehicle }}</div>
-      <div class="wo-cust">{{ wo.customer }}</div>
+  <section class="board-col">
+    <h4>{{ col.label }} <span>{{ col.cards|length }}</span></h4>
+    {% for c in col.cards %}
+    <a class="board-card status-{{ c.job.status }}" href="{{ c.job.get_absolute_url }}">
+      <div class="card-top">
+        <span class="wo-num">{{ c.number }}</span>
+        <span class="badge status-{{ c.job.status }}">{{ c.job.get_status_display }}</span>
+      </div>
+      <div class="wo-cust">{{ c.job.customer }}</div>
+      <div class="wo-veh">{{ c.job.vehicle }}</div>
+      {% if c.text %}<div class="wo-text">{{ c.text|truncatechars:80 }}</div>{% endif %}
+      <div class="card-bottom">
+        <span>{% if c.stage != "estimates" %}{{ c.job.assigned_technician|default:"No technician" }}{% endif %}</span>
+        <strong>${{ c.job.grand_total|floatformat:2 }}</strong>
+      </div>
     </a>
     {% empty %}
-    <p class="muted" style="font-size:0.85rem;">Empty</p>
+    <p class="muted">Nothing here.</p>
     {% endfor %}
-  </div>
+  </section>
   {% endfor %}
 </div>
 {% endblock %}

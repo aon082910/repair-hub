@@ -37,7 +37,7 @@
   <table>
     <tr><th>When</th><th>Reason</th><th>Status</th></tr>
     {% for a in upcoming_appointments %}
-    <tr><td>{{ a.scheduled_at|date:"M j, g:i A" }}</td><td>{{ a.reason }}</td><td><span class="badge">{{ a.get_status_display }}</span></td></tr>
+    <tr><td>{{ a.scheduled_at|date:"M j, g:i A" }}</td><td>{{ a.reason }}</td><td><span class="badge status-{{ a.status }}">{{ a.get_status_display }}</span></td></tr>
     {% endfor %}
   </table>
 </div>
