@@ -83,7 +83,7 @@ h3 { margin: 0; }
   position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #6b6b6b transparent;
 }
 .sidebar .brand { font-weight: 800; font-size: 1.3rem; color: #fff; padding: 0 1.1rem; margin-bottom: 1.1rem; display: block; }
-.sidebar .brand span { color: #ff7a52; }
+.sidebar .brand span { color: #8fbcff; }
 .sidebar .brand:hover { text-decoration: none; }
 .nav-section { margin-bottom: 1.1rem; }
 .nav-label { color: #a3a39f; font-size: 0.75rem; font-weight: 600; padding: 0 1.1rem; margin-bottom: 0.2rem; }
