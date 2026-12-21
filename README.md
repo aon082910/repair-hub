@@ -16,7 +16,7 @@ Image: [allornothing/repair-hub](https://hub.docker.com/r/allornothing/repair-hu
 
 **Unraid:** search **Repair-Hub** in Apps, or add the template from [AoN-Unraid-Apps](https://github.com/aon082910/AoN-Unraid-Apps).
 
-**Docker:**
+**Docker** (PC or server with an Intel or AMD processor, or a Raspberry Pi 4 or 5 with a 64-bit system):
 
 ```bash
 docker run -d --name repair-hub -p 8080:8000 \
