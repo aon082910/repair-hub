@@ -276,6 +276,14 @@ class ExistingInstallTests(FreshSetupCode, TestCase):
         sign_in(client, "admin", "old template pw")
         self.assertTrue(signed_in(client))
 
+    @REAL_HASHERS
+    def test_old_password_shorter_than_the_new_minimum_still_signs_in(self):
+        User.objects.create(username="desk", password=PBKDF2PasswordHasher().encode("short 8!", "oldsalt", iterations=1000))
+        client = browser()
+        sign_in(client, "desk", "short 8!")
+        self.assertTrue(signed_in(client))
+        self.assertTrue(User.objects.get().password.startswith("argon2$argon2id$"))
+
     def test_unusable_password_is_not_open_for_a_claim(self):
         User.objects.create_superuser("admin", password=None)
         signin.start()
