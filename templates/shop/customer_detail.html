@@ -69,13 +69,13 @@
 <div class="card">
   {% if customer.estimates.all %}
   <table>
-    <tr><th>#</th><th>Vehicle</th><th>Status</th><th>Total</th></tr>
+    <tr><th>#</th><th>Vehicle</th><th>Status</th><th class="num">Total</th></tr>
     {% for e in customer.estimates.all %}
     <tr>
       <td><a href="{{ e.get_absolute_url }}">Est#{{ e.pk }}</a></td>
       <td>{{ e.vehicle }}</td>
-      <td><span class="badge">{{ e.get_status_display }}</span></td>
-      <td>${{ e.grand_total|floatformat:2 }}</td>
+      <td><span class="badge status-{{ e.status }}">{{ e.get_status_display }}</span></td>
+      <td class="num">${{ e.grand_total|floatformat:2 }}</td>
     </tr>
     {% endfor %}
   </table>
@@ -93,7 +93,7 @@
     <tr>
       <td><a href="{{ a.get_absolute_url }}">{{ a.scheduled_at|date:"M j, g:i A" }}</a></td>
       <td>{{ a.reason }}</td>
-      <td><span class="badge">{{ a.get_status_display }}</span></td>
+      <td><span class="badge status-{{ a.status }}">{{ a.get_status_display }}</span></td>
     </tr>
     {% endfor %}
   </table>

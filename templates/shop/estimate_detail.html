@@ -1,13 +1,68 @@
 {% extends "base.html" %}
 {% block title %}Estimate #{{ estimate.pk }} - Repair-Hub{% endblock %}
 {% block content %}
-<h2>Estimate #{{ estimate.pk }} <span class="badge">{{ estimate.get_status_display }}</span></h2>
+<h2>Estimate #{{ estimate.pk }} <span class="badge status-{{ estimate.status }}">{{ estimate.get_status_display }}</span></h2>
 <p class="muted">
   <a href="{{ estimate.customer.get_absolute_url }}">{{ estimate.customer }}</a> ·
   <a href="{{ estimate.vehicle.get_absolute_url }}">{{ estimate.vehicle }}</a>
 </p>
 
-<div class="card" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;">
+<div class="two-col">
+<div class="col-main">
+<div class="section-title">What this covers</div>
+<div class="card">{{ estimate.notes|linebreaks }}</div>
+
+<div class="section-title">Labor</div>
+<div class="card">
+  {% if estimate.labor_lines.all %}
+  <table>
+    <tr><th>Description</th><th>Hours</th><th class="num">Rate</th><th class="num">Total</th></tr>
+    {% for l in estimate.labor_lines.all %}
+    <tr><td>{{ l.description }}</td><td>{{ l.hours }}</td><td class="num">${{ l.rate }}</td><td class="num">${{ l.line_total|floatformat:2 }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  <form method="post" action="{% url 'shop:estimate_add_labor' estimate.pk %}" class="line-form">
+    {% csrf_token %}
+    <div style="flex:2;"><label>Description</label><input type="text" name="description" required></div>
+    <div style="flex:1;"><label>Hours</label><input type="number" step="0.25" name="hours" required></div>
+    <div style="flex:1;"><label>Rate ($/hr)</label><input type="number" step="0.01" name="rate" required></div>
+    <button class="btn secondary" type="submit">Add Labor</button>
+  </form>
+</div>
+
+<div class="section-title">Parts</div>
+<div class="card">
+  {% if estimate.part_lines.all %}
+  <table>
+    <tr><th>Part #</th><th>Description</th><th>Qty</th><th class="num">Unit Price</th><th class="num">Total</th></tr>
+    {% for p in estimate.part_lines.all %}
+    <tr><td>{{ p.part_number }}</td><td>{{ p.description }}</td><td>{{ p.quantity }}</td><td class="num">${{ p.unit_price }}</td><td class="num">${{ p.line_total|floatformat:2 }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  <form method="post" action="{% url 'shop:estimate_add_part' estimate.pk %}" class="line-form">
+    {% csrf_token %}
+    <div style="flex:1;"><label>Part #</label><input type="text" name="part_number"></div>
+    <div style="flex:2;"><label>Description</label><input type="text" name="description" required></div>
+    <div style="flex:1;"><label>Qty</label><input type="number" step="1" name="quantity" value="1" required></div>
+    <div style="flex:1;"><label>Unit Price</label><input type="number" step="0.01" name="unit_price" required></div>
+    <button class="btn secondary" type="submit">Add Part</button>
+  </form>
+</div>
+
+<div class="card total-card">
+  <dl>
+    <dt>Labor</dt><dd>${{ estimate.labor_total|floatformat:2 }}</dd>
+    <dt>Parts</dt><dd>${{ estimate.parts_total|floatformat:2 }}</dd>
+    <dt>Tax{% if estimate.customer.tax_exempt %} (tax-exempt){% endif %}</dt><dd>${{ estimate.tax_total|floatformat:2 }}</dd>
+    <dt class="grand">Total</dt><dd class="grand">${{ estimate.grand_total|floatformat:2 }}</dd>
+  </dl>
+</div>
+</div>
+
+<aside class="col-side">
+<div class="card side-actions">
   {% if estimate.status == "draft" %}
   <form method="post" action="{% url 'shop:estimate_send' estimate.pk %}">
     {% csrf_token %}
@@ -21,11 +76,11 @@
   </form>
   {% endif %}
   {% if estimate.work_order %}
-  <a class="badge" href="{{ estimate.work_order.get_absolute_url }}">→ WO#{{ estimate.work_order.pk }}</a>
+  <a class="badge" href="{{ estimate.work_order.get_absolute_url }}">WO#{{ estimate.work_order.pk }}</a>
   {% endif %}
   <div>
-    <label style="margin:0;">Customer approval link</label>
-    <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{{ estimate.get_portal_url }}" onclick="this.select()" style="width:340px;">
+    <label>Customer approval link</label>
+    <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{{ estimate.get_portal_url }}" onclick="this.select()">
   </div>
   <a class="btn secondary" href="{% url 'shop:estimate_pdf' estimate.pk %}">Download PDF</a>
 </div>
@@ -37,51 +92,6 @@
   {% if estimate.responded_at %}<p class="muted">Signed {{ estimate.responded_at|date:"M j, Y g:i A" }}</p>{% endif %}
 </div>
 {% endif %}
-
-<div class="section-title">What this covers</div>
-<div class="card">{{ estimate.notes|linebreaks }}</div>
-
-<div class="section-title">Labor</div>
-<div class="card">
-  {% if estimate.labor_lines.all %}
-  <table>
-    <tr><th>Description</th><th>Hours</th><th>Rate</th><th>Total</th></tr>
-    {% for l in estimate.labor_lines.all %}
-    <tr><td>{{ l.description }}</td><td>{{ l.hours }}</td><td>${{ l.rate }}</td><td>${{ l.line_total|floatformat:2 }}</td></tr>
-    {% endfor %}
-  </table>
-  {% endif %}
-  <form method="post" action="{% url 'shop:estimate_add_labor' estimate.pk %}" style="margin-top:0.75rem;display:flex;gap:0.5rem;align-items:end;flex-wrap:wrap;">
-    {% csrf_token %}
-    <div style="flex:2;"><label>Description</label><input type="text" name="description" required></div>
-    <div style="flex:1;"><label>Hours</label><input type="number" step="0.25" name="hours" required></div>
-    <div style="flex:1;"><label>Rate ($/hr)</label><input type="number" step="0.01" name="rate" required></div>
-    <button class="btn secondary" type="submit">Add Labor</button>
-  </form>
-</div>
-
-<div class="section-title">Parts</div>
-<div class="card">
-  {% if estimate.part_lines.all %}
-  <table>
-    <tr><th>Part #</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr>
-    {% for p in estimate.part_lines.all %}
-    <tr><td>{{ p.part_number }}</td><td>{{ p.description }}</td><td>{{ p.quantity }}</td><td>${{ p.unit_price }}</td><td>${{ p.line_total|floatformat:2 }}</td></tr>
-    {% endfor %}
-  </table>
-  {% endif %}
-  <form method="post" action="{% url 'shop:estimate_add_part' estimate.pk %}" style="margin-top:0.75rem;display:flex;gap:0.5rem;align-items:end;flex-wrap:wrap;">
-    {% csrf_token %}
-    <div style="flex:1;"><label>Part #</label><input type="text" name="part_number"></div>
-    <div style="flex:2;"><label>Description</label><input type="text" name="description" required></div>
-    <div style="flex:1;"><label>Qty</label><input type="number" step="1" name="quantity" value="1" required></div>
-    <div style="flex:1;"><label>Unit Price</label><input type="number" step="0.01" name="unit_price" required></div>
-    <button class="btn secondary" type="submit">Add Part</button>
-  </form>
-</div>
-
-<div class="card" style="text-align:right;">
-  <p class="muted">Labor: ${{ estimate.labor_total|floatformat:2 }} &nbsp; Parts: ${{ estimate.parts_total|floatformat:2 }} &nbsp; Tax: ${{ estimate.tax_total|floatformat:2 }}{% if estimate.customer.tax_exempt %} (tax-exempt){% endif %}</p>
-  <h3>Total: ${{ estimate.grand_total|floatformat:2 }}</h3>
+</aside>
 </div>
 {% endblock %}

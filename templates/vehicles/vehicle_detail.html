@@ -5,8 +5,8 @@
 <h2>{{ vehicle }} {% favorite_button vehicle %}</h2>
 <p class="muted">VIN: {{ vehicle.vin|default:"—" }} · Owner: {{ vehicle.owner|default:"—" }}{% if vehicle.engine %} · Engine: {{ vehicle.engine }}{% endif %}</p>
 <p>
-  <a href="https://www.youtube.com/results?search_query={{ vehicle|urlencode }}+repair" target="_blank" rel="noopener" class="badge">▶ Search YouTube walkthroughs</a>
-  <a href="#" onclick="document.getElementById('qr-popup').style.display='flex';return false;" class="badge">▦ QR service-history tag</a>
+  <a href="https://www.youtube.com/results?search_query={{ vehicle|urlencode }}+repair" target="_blank" rel="noopener" class="badge">Search YouTube walkthroughs</a>
+  <a href="#" onclick="document.getElementById('qr-popup').style.display='flex';return false;" class="badge">QR service-history tag</a>
 </p>
 
 <div id="qr-popup" onclick="this.style.display='none';" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:10;align-items:center;justify-content:center;">
@@ -87,7 +87,7 @@
           {% if not r.completed %}
           <form method="post" action="{% url 'vehicles:reminder_mark_done' r.pk %}" style="display:inline;">
             {% csrf_token %}
-            <button class="btn secondary" type="submit" style="padding:0.25rem 0.6rem;font-size:0.8rem;">Mark Done</button>
+            <button class="btn secondary small" type="submit">Mark Done</button>
           </form>
           {% endif %}
         </td>
@@ -98,7 +98,7 @@
     <p class="muted">No maintenance items tracked yet.</p>
     {% endif %}
 
-    <form method="post" action="{% url 'vehicles:reminder_create' vehicle.pk %}" style="margin-top:1rem;display:flex;gap:0.5rem;align-items:end;flex-wrap:wrap;">
+    <form method="post" action="{% url 'vehicles:reminder_create' vehicle.pk %}" class="line-form">
       {% csrf_token %}
       <div><label>Item</label><input type="text" name="description" required placeholder="e.g. Oil change"></div>
       <div><label>Due date</label><input type="date" name="due_date"></div>
@@ -138,7 +138,7 @@
       {% if vehicle.recalls_checked_at %}(checked {{ vehicle.recalls_checked_at|date:"M j, Y" }}){% else %}(never checked){% endif %}.
       <form method="post" action="{% url 'vehicles:refresh_recalls' vehicle.pk %}" style="display:inline;">
         {% csrf_token %}
-        <button class="btn btn-sm" type="submit">Refresh now</button>
+        <button class="btn secondary small" type="submit">Refresh now</button>
       </form>
     </p>
     {% endif %}

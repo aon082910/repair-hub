@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}DTC Codes - Repair-Hub{% endblock %}
 {% block content %}
+<h2>DTC Codes</h2>
 <div class="search-bar">
-  <form method="get" style="display:flex;gap:0.5rem;flex:1;">
+  <form method="get" class="search-form">
     <input type="search" name="q" value="{{ query }}" placeholder="Search code or description (e.g. P0420)...">
     <button class="btn secondary" type="submit">Search</button>
   </form>

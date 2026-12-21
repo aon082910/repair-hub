@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Dashboard - Repair-Hub{% endblock %}
 {% block content %}
+<h2>Dashboard</h2>
 <div class="grid">
   <div class="stat"><div class="num">{{ vehicle_count }}</div><div class="label">Vehicles</div></div>
   <div class="stat"><div class="num">{{ guide_count }}</div><div class="label">Repair Guides</div></div>
@@ -51,12 +52,12 @@
 <div class="card">
   {% if pending_estimates %}
   <table>
-    <tr><th>Customer</th><th>Vehicle</th><th>Total</th><th></th></tr>
+    <tr><th>Customer</th><th>Vehicle</th><th class="num">Total</th><th></th></tr>
     {% for e in pending_estimates %}
     <tr>
       <td>{{ e.customer }}</td>
       <td>{{ e.vehicle }}</td>
-      <td>${{ e.grand_total|floatformat:2 }}</td>
+      <td class="num">${{ e.grand_total|floatformat:2 }}</td>
       <td><a href="{{ e.get_absolute_url }}">View</a></td>
     </tr>
     {% endfor %}

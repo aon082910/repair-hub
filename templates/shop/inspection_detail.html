@@ -7,9 +7,9 @@
   {% if inspection.technician %} · {{ inspection.technician }}{% endif %}
 </p>
 
-<div class="card" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center;">
-  <label style="margin:0;">Customer report link</label>
-  <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{{ inspection.get_portal_url }}" onclick="this.select()" style="width:340px;">
+<div class="card toolbar">
+  <label>Customer report link</label>
+  <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{{ inspection.get_portal_url }}" onclick="this.select()">
   {% if user.is_staff %}
   <form method="post" action="{% url 'shop:inspection_create_estimate' inspection.pk %}">
     {% csrf_token %}

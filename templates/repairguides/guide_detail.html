@@ -7,7 +7,7 @@
   {{ guide.system }} ·
   {% if guide.vehicle %}{{ guide.vehicle }}{% else %}{{ guide.make|default:"Any make" }} {{ guide.model|default:"" }}{% if guide.year_start %} ({{ guide.year_start }}–{{ guide.year_end|default:guide.year_start }}){% endif %}{% endif %}
 </p>
-<p><a href="https://www.youtube.com/results?search_query={{ guide.title|urlencode }}+repair" target="_blank" rel="noopener" class="badge">▶ Search YouTube walkthroughs</a></p>
+<p><a href="https://www.youtube.com/results?search_query={{ guide.title|urlencode }}+repair" target="_blank" rel="noopener" class="badge">Search YouTube walkthroughs</a></p>
 {% if guide.summary %}<p>{{ guide.summary }}</p>{% endif %}
 
 {% if guide.dtc_codes.all %}
@@ -26,7 +26,7 @@
     <strong>Step {{ step.order }}</strong>
     {{ step.instructions|linebreaks }}
     {% if step.torque_spec %}<p class="muted">Torque: {{ step.torque_spec }}</p>{% endif %}
-    {% if step.caution %}<p style="color:var(--warning);">⚠ {{ step.caution }}</p>{% endif %}
+    {% if step.caution %}<p class="caution">Caution: {{ step.caution }}</p>{% endif %}
     {% for img in step.images.all %}
     <img src="{{ img.image.url }}" alt="{{ img.caption }}" style="max-width:100%;border-radius:6px;margin-top:0.5rem;">
     {% if img.caption %}<p class="muted">{{ img.caption }}</p>{% endif %}

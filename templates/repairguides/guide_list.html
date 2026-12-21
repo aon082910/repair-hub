@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Repair Guides - Repair-Hub{% endblock %}
 {% block content %}
+<h2>Repair Guides</h2>
 <div class="search-bar">
-  <form method="get" style="display:flex;gap:0.5rem;flex:1;">
+  <form method="get" class="search-form">
     <input type="search" name="q" value="{{ query }}" placeholder="Search guides...">
     <select name="system">
       <option value="">All systems</option>

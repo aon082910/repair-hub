@@ -16,14 +16,14 @@ def favorite_button(context, obj):
     is_favorited = False
     if user.is_authenticated:
         is_favorited = Favorite.objects.filter(user=user, content_type=content_type, object_id=obj.pk).exists()
-    label = "★ Favorited" if is_favorited else "☆ Favorite"
+    label = "Remove favorite" if is_favorited else "Add favorite"
     return format_html(
         '<form method="post" action="{}" style="display:inline;">'
         '<input type="hidden" name="csrfmiddlewaretoken" value="{}">'
         '<input type="hidden" name="content_type_id" value="{}">'
         '<input type="hidden" name="object_id" value="{}">'
         '<input type="hidden" name="next" value="{}">'
-        '<button type="submit" class="btn secondary" style="padding:0.35rem 0.7rem;">{}</button>'
+        '<button type="submit" class="btn secondary small">{}</button>'
         "</form>",
         reverse("toggle_favorite"),
         context.get("csrf_token", ""),

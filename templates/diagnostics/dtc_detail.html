@@ -5,7 +5,7 @@
 <h2>{{ dtc.code }} <span class="badge">{{ dtc.get_system_display }}</span> {% favorite_button dtc %}</h2>
 <p>{{ dtc.description }}</p>
 <p class="muted">{{ dtc.get_origin_display }}{% if dtc.make %} — {{ dtc.make }}{% endif %}</p>
-<p><a href="https://www.youtube.com/results?search_query={{ dtc.code|urlencode }}+{{ dtc.description|urlencode }}" target="_blank" rel="noopener" class="badge">▶ Search YouTube walkthroughs</a></p>
+<p><a href="https://www.youtube.com/results?search_query={{ dtc.code|urlencode }}+{{ dtc.description|urlencode }}" target="_blank" rel="noopener" class="badge">Search YouTube walkthroughs</a></p>
 
 {% if dtc.likely_causes %}
 <div class="section-title">Likely Causes</div>
